@@ -107,32 +107,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-16 bg-background-surface border-y border-borders-subtle">
-        <div className="max-w-7xl mx-auto px-6 md:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { value: '500+', label: 'Active Fundraisers' },
-              { value: '$2M+', label: 'Funds Raised' },
-              { value: '100+', label: 'Causes Supported' },
-              { value: '98%', label: 'Satisfaction Rate' }
-            ].map((stat, i) => (
-              <motion.div 
-                key={i}
-                className="text-center"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
-                viewport={{ once: true }}
-              >
-                <div className="font-heading text-3xl md:text-4xl font-bold text-brand-primary">{stat.value}</div>
-                <div className="text-text-muted mt-1">{stat.label}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* How It Works */}
       <section id="how-it-works" className="py-24 md:py-32">
         <div className="max-w-7xl mx-auto px-6 md:px-12">
