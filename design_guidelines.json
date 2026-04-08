@@ -1,0 +1,127 @@
+{
+  "theme": "LIGHT",
+  "archetype": "Organic & Earthy",
+  "emotional_tone": "Trustworthy, Grounded, Uplifting, Natural",
+  "typography": {
+    "headings": {
+      "font_family": "Cabinet Grotesk",
+      "weights": ["400", "700", "800"],
+      "usage_rules": "Use tracking-tight for all headings above 32px. Do not center align by default; favor left alignment for strong narrative flow. No pure black; use text-brand-dark."
+    },
+    "body": {
+      "font_family": "Manrope",
+      "weights": ["400", "500", "600"],
+      "usage_rules": "Use for all body text, UI elements, and dashboards. High legibility. Use leading-relaxed for body copy."
+    },
+    "scales": {
+      "h1": "text-4xl md:text-5xl lg:text-6xl tracking-tighter",
+      "h2": "text-3xl md:text-4xl tracking-tight",
+      "h3": "text-2xl md:text-3xl",
+      "h4": "text-xl md:text-2xl",
+      "body": "text-base",
+      "small": "text-sm",
+      "label": "text-xs tracking-[0.2em] uppercase"
+    }
+  },
+  "colors": {
+    "background": {
+      "base": "#F7F5F0",
+      "surface": "#FFFFFF",
+      "surface_alt": "#FAFAF8"
+    },
+    "brand": {
+      "primary": "#1C3325",
+      "primary_hover": "#2C4A38",
+      "secondary": "#8E9E82",
+      "accent": "#CC5A37",
+      "accent_hover": "#A84729"
+    },
+    "text": {
+      "main": "#1A1C18",
+      "muted": "#5E6359",
+      "inverse": "#F7F5F0"
+    },
+    "borders": {
+      "subtle": "#E5E3DB",
+      "focus": "#8E9E82"
+    },
+    "status": {
+      "success": "#3A5A40",
+      "warning": "#D4A373",
+      "error": "#9B2226"
+    }
+  },
+  "layout_and_spacing": {
+    "marketing": {
+      "container": "max-w-7xl mx-auto px-6 md:px-12",
+      "section_spacing": "py-24 md:py-32",
+      "grid_strategy": "Tetris bento grids. Asymmetric. Mix 2-col and 3-col layouts. Avoid boring equal columns.",
+      "hero_overlay": "Use gradient from-black/60 to-transparent for text readability over images."
+    },
+    "dashboard": {
+      "container": "max-w-[1600px] mx-auto p-4 md:p-8",
+      "grid_strategy": "Control room layout. Strict hierarchy. gap-4 or gap-6.",
+      "sidebar": "Fixed or sticky left, w-64, bg-surface or bg-brand-primary. If bg-brand-primary, text must be text-inverse."
+    },
+    "spacing_scale": "Use generous padding: p-6, p-8, p-12. Avoid cramped p-2/p-4 unless inside dense dashboard tables."
+  },
+  "components": {
+    "cards": {
+      "marketing": "Flat background, no heavy shadows. Use 1px subtle border (#E5E3DB). Overlapping images.",
+      "dashboard": "Flat background (#FFFFFF), border (#E5E3DB), rounded-md (max 8px). NO glassmorphism. Data must be crisp and reliable."
+    },
+    "buttons": {
+      "primary": "bg-[#CC5A37] hover:bg-[#A84729] text-white rounded-md px-6 py-3 font-medium transition-transform active:scale-95",
+      "secondary": "bg-[#1C3325] hover:bg-[#2C4A38] text-white rounded-md px-6 py-3 font-medium transition-transform active:scale-95",
+      "outline": "border-2 border-[#1C3325] text-[#1C3325] hover:bg-[#1C3325] hover:text-white rounded-md px-6 py-3 font-medium transition-colors"
+    },
+    "forms": {
+      "inputs": "Shadcn defaults modified: border-[#E5E3DB] focus:ring-2 focus:ring-[#8E9E82] rounded-md bg-[#FAFAF8]",
+      "labels": "text-sm font-medium text-[#1A1C18] mb-1.5"
+    },
+    "navigation": {
+      "header": "Sticky header, bg-[#F7F5F0]/90 backdrop-blur-md, border-b border-[#E5E3DB]. Must contain Logo, Links, CTA."
+    }
+  },
+  "motion_and_interactions": {
+    "hover": "Translate Y up by 2px (-translate-y-1) for cards. Opacity transitions for links.",
+    "page_load": "Staggered fade-up (opacity 0 -> 1, y 20 -> 0) for main content sections and dashboard lists.",
+    "accessibility": "Respect prefers-reduced-motion."
+  },
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "weight": "Regular for dashboard dense UI, Duotone for marketing pages and empty states."
+  },
+  "media": {
+    "image_urls": {
+      "hero_community": {
+        "url": "https://images.unsplash.com/photo-1758599668429-121d54188b9c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MjJ8MHwxfHNlYXJjaHwzfHxkaXZlcnNlJTIwY29tbXVuaXR5JTIwdm9sdW50ZWVyJTIwZ3JvdXB8ZW58MHx8fHwxNzc1NjEzNDU1fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Volunteers cleaning park. Use for the main hero background on the landing page. Must use dark gradient overlay for text readability."
+      },
+      "feature_health_nature": {
+        "url": "https://images.pexels.com/photos/4971796/pexels-photo-4971796.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "People doing yoga in a park. Use in the marketing section explaining the 'Health and Walks of Life' aspect of the fundraiser."
+      },
+      "feature_supplements": {
+        "url": "https://images.pexels.com/photos/7615571/pexels-photo-7615571.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Herbal supplements on green background. Use for the 'Livegood Supplements' product feature section."
+      },
+      "community_trust": {
+        "url": "https://images.unsplash.com/photo-1758599668209-783bd3691ec8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MjJ8MHwxfHNlYXJjaHwyfHxkaXZlcnNlJTIwY29tbXVuaXR5JTIwdm9sdW50ZWVyJTIwZ3JvdXB8ZW58MHx8fHwxNzc1NjEzNDU1fDA&ixlib=rb-4.1.0&q=85",
+        "description": "Smiling volunteer in nature. Great for testimonials or 'Join the Cause' CTA block."
+      }
+    },
+    "rules": "No generic placeholder images. Max height 80vh for mobile hero images."
+  },
+  "testing": {
+    "attributes": "All interactive elements must include data-testid attributes (e.g., data-testid='fundraiser-register-submit')."
+  },
+  "instructions_to_main_agent": [
+    "Install and use '@phosphor-icons/react' for all icons.",
+    "Install and configure 'framer-motion' for page transitions.",
+    "Configure Tailwind with the custom color palette provided above. Extend the font families to include Cabinet Grotesk and Manrope.",
+    "Build the landing page first using pure HTML/Tailwind for layout (Bento grids), incorporating Shadcn for the Registration form.",
+    "Build the dashboard using a sidebar layout. Use Shadcn Table for commissions and cause tracking. Do NOT use glassmorphism in the dashboard.",
+    "Ensure all text meets WCAG AA contrast against backgrounds (e.g., #1A1C18 on #F7F5F0)."
+  ]
+}
