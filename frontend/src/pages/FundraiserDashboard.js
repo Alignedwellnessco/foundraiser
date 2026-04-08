@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { 
   Leaf, SignOut, House, ChartLine, Gear, User, 
   CurrencyDollar, Clock, CheckCircle, XCircle,
-  ChartLineUp, Buildings
+  ChartLineUp, Buildings, Users, Copy, Share
 } from '@phosphor-icons/react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -23,6 +23,8 @@ export default function FundraiserDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [earnings, setEarnings] = useState([]);
+  const [referralStats, setReferralStats] = useState(null);
+  const [referrals, setReferrals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [profileData, setProfileData] = useState({
     name: '',
@@ -32,6 +34,7 @@ export default function FundraiserDashboard() {
   });
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -47,12 +50,16 @@ export default function FundraiserDashboard() {
 
   const fetchData = async () => {
     try {
-      const [statsRes, earningsRes] = await Promise.all([
+      const [statsRes, earningsRes, referralStatsRes, referralsRes] = await Promise.all([
         axios.get(`${API_URL}/api/stats/fundraiser/${user.user_id}`, { withCredentials: true }),
-        axios.get(`${API_URL}/api/earnings/${user.user_id}`, { withCredentials: true })
+        axios.get(`${API_URL}/api/earnings/${user.user_id}`, { withCredentials: true }),
+        axios.get(`${API_URL}/api/referral-stats/${user.user_id}`, { withCredentials: true }),
+        axios.get(`${API_URL}/api/referrals/${user.user_id}`, { withCredentials: true })
       ]);
       setStats(statsRes.data);
       setEarnings(earningsRes.data);
+      setReferralStats(referralStatsRes.data);
+      setReferrals(referralsRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -115,6 +122,7 @@ export default function FundraiserDashboard() {
             {[
               { id: 'overview', label: 'Overview', icon: House },
               { id: 'earnings', label: 'Earnings', icon: ChartLine },
+              { id: 'referrals', label: 'Referrals', icon: Users },
               { id: 'profile', label: 'Profile', icon: Gear }
             ].map(item => (
               <button
@@ -168,11 +176,13 @@ export default function FundraiserDashboard() {
             <h1 className="font-heading text-3xl font-bold text-text-main tracking-tight">
               {activeTab === 'overview' && 'Dashboard Overview'}
               {activeTab === 'earnings' && 'Earnings History'}
+              {activeTab === 'referrals' && 'Referral Program'}
               {activeTab === 'profile' && 'Profile Settings'}
             </h1>
             <p className="text-text-muted mt-1">
               {activeTab === 'overview' && 'Track your fundraising progress'}
               {activeTab === 'earnings' && 'View your commission history'}
+              {activeTab === 'referrals' && 'Invite others and earn $10 per approved referral'}
               {activeTab === 'profile' && 'Manage your account details'}
             </p>
           </motion.div>
@@ -350,6 +360,157 @@ export default function FundraiserDashboard() {
                       <ChartLine className="w-16 h-16 mx-auto mb-4 opacity-50" />
                       <p className="font-medium text-text-main mb-1">No earnings recorded</p>
                       <p className="text-sm">Your commissions will appear here once you start earning.</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Referrals Tab */}
+          {activeTab === 'referrals' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              {/* Referral Code Card */}
+              <Card className="bg-background-surface border-borders-subtle mb-6">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Share weight="duotone" className="w-5 h-5 text-brand-accent" />
+                    Your Referral Code
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="flex-1 bg-background-surface-alt border border-borders-subtle rounded-md px-4 py-3 font-mono text-lg font-bold tracking-wider" data-testid="referral-code">
+                      {referralStats?.referral_code || user?.referral_code || 'Loading...'}
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(referralStats?.referral_code || user?.referral_code || '');
+                        setCopiedCode(true);
+                        setTimeout(() => setCopiedCode(false), 2000);
+                      }}
+                      className="border-borders-subtle"
+                      data-testid="copy-referral-code"
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      {copiedCode ? 'Copied!' : 'Copy'}
+                    </Button>
+                  </div>
+                  <p className="text-text-muted text-sm mb-4">
+                    Share this code with other organizations. When they register and get approved, you'll earn <span className="font-bold text-brand-accent">$10</span> per referral!
+                  </p>
+                  <div className="bg-background-surface-alt rounded-md p-4">
+                    <p className="text-sm text-text-muted mb-2">Share this link:</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-background-surface border border-borders-subtle rounded px-3 py-2 text-sm break-all">
+                        {typeof window !== 'undefined' ? `${window.location.origin}/register?ref=${referralStats?.referral_code || user?.referral_code || ''}` : ''}
+                      </code>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const url = `${window.location.origin}/register?ref=${referralStats?.referral_code || user?.referral_code || ''}`;
+                          navigator.clipboard.writeText(url);
+                          setCopiedCode(true);
+                          setTimeout(() => setCopiedCode(false), 2000);
+                        }}
+                        className="border-borders-subtle"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Referral Stats */}
+              <div className="grid md:grid-cols-3 gap-6 mb-6">
+                <Card className="bg-background-surface border-borders-subtle">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-sm font-medium text-text-muted">Total Referrals</CardTitle>
+                    <Users className="w-5 h-5 text-brand-primary" weight="duotone" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="font-heading text-2xl font-bold text-text-main" data-testid="total-referrals">
+                      {referralStats?.total_referrals || 0}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-background-surface border-borders-subtle">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-sm font-medium text-text-muted">Active Referrals</CardTitle>
+                    <CheckCircle className="w-5 h-5 text-status-success" weight="duotone" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="font-heading text-2xl font-bold text-text-main" data-testid="active-referrals">
+                      {referralStats?.active_referrals || 0}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-background-surface border-borders-subtle">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-sm font-medium text-text-muted">Referral Earnings</CardTitle>
+                    <CurrencyDollar className="w-5 h-5 text-brand-accent" weight="duotone" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="font-heading text-2xl font-bold text-text-main" data-testid="referral-earnings">
+                      {formatCurrency(referralStats?.referral_earnings)}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Referrals List */}
+              <Card className="bg-background-surface border-borders-subtle">
+                <CardHeader>
+                  <CardTitle>Your Referrals</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {referrals.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Organization</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {referrals.map((referral) => (
+                          <TableRow key={referral.referral_id}>
+                            <TableCell>{formatDate(referral.created_at)}</TableCell>
+                            <TableCell className="font-medium">{referral.referred_user?.name || 'Unknown'}</TableCell>
+                            <TableCell>{referral.referred_user?.organization_name || '-'}</TableCell>
+                            <TableCell>
+                              {referral.status === 'active' ? (
+                                <span className="inline-flex items-center gap-1 text-status-success text-sm">
+                                  <CheckCircle weight="fill" className="w-4 h-4" />
+                                  Active (+$10)
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-status-warning text-sm">
+                                  <Clock weight="fill" className="w-4 h-4" />
+                                  Pending Approval
+                                </span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="text-center py-12 text-text-muted">
+                      <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />
+                      <p className="font-medium text-text-main mb-1">No referrals yet</p>
+                      <p className="text-sm">Share your referral code to start earning!</p>
                     </div>
                   )}
                 </CardContent>

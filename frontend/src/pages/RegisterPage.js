@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Leaf, Envelope, Lock, User, Buildings, TextAlignLeft, Phone, GoogleLogo } from '@phosphor-icons/react';
+import { Leaf, Envelope, Lock, User, Buildings, TextAlignLeft, Phone, GoogleLogo, UserPlus } from '@phosphor-icons/react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -19,19 +19,29 @@ function formatApiErrorDetail(detail) {
 }
 
 export default function RegisterPage() {
+  const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     organization_name: '',
     cause_description: '',
-    phone: ''
+    phone: '',
+    referral_code: ''
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
   const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+
+  // Check for referral code in URL
+  useEffect(() => {
+    const refCode = searchParams.get('ref');
+    if (refCode) {
+      setFormData(prev => ({ ...prev, referral_code: refCode.toUpperCase() }));
+    }
+  }, [searchParams]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -210,6 +220,26 @@ export default function RegisterPage() {
                   data-testid="register-cause-input"
                 />
               </div>
+            </div>
+
+            <div>
+              <Label htmlFor="referral_code" className="text-sm font-medium text-text-main mb-1.5">
+                Referral Code (Optional)
+              </Label>
+              <div className="relative">
+                <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted" />
+                <Input
+                  id="referral_code"
+                  name="referral_code"
+                  type="text"
+                  value={formData.referral_code}
+                  onChange={(e) => setFormData({ ...formData, referral_code: e.target.value.toUpperCase() })}
+                  placeholder="Enter referral code if you have one"
+                  className="pl-10 bg-background-surface-alt border-borders-subtle uppercase"
+                  data-testid="register-referral-input"
+                />
+              </div>
+              <p className="text-xs text-text-muted mt-1">Were you referred by another fundraiser?</p>
             </div>
 
             <Button

@@ -75,6 +75,7 @@ class FundraiserCreate(BaseModel):
     organization_name: str
     cause_description: str
     phone: Optional[str] = None
+    referral_code: Optional[str] = None  # Code of the fundraiser who referred them
 
 class FundraiserUpdate(BaseModel):
     name: Optional[str] = None
@@ -257,6 +258,12 @@ async def clear_failed_attempts(ip: str, email: str):
 
 # ==================== AUTH ENDPOINTS ====================
 
+def generate_referral_code(name: str) -> str:
+    """Generate a unique referral code based on name and random string"""
+    name_part = ''.join(c for c in name.upper() if c.isalpha())[:4]
+    random_part = uuid.uuid4().hex[:6].upper()
+    return f"{name_part}{random_part}"
+
 @api_router.post("/auth/register")
 async def register(user: FundraiserCreate, response: Response):
     email = user.email.lower()
@@ -266,6 +273,14 @@ async def register(user: FundraiserCreate, response: Response):
     
     user_id = f"user_{uuid.uuid4().hex[:12]}"
     hashed = hash_password(user.password)
+    referral_code = generate_referral_code(user.name)
+    
+    # Check if referred by someone
+    referred_by = None
+    if user.referral_code:
+        referrer = await db.users.find_one({"referral_code": user.referral_code.upper()}, {"_id": 0})
+        if referrer:
+            referred_by = referrer["user_id"]
     
     user_doc = {
         "user_id": user_id,
@@ -278,10 +293,29 @@ async def register(user: FundraiserCreate, response: Response):
         "phone": user.phone,
         "is_approved": False,
         "total_earnings": 0.0,
+        "referral_code": referral_code,
+        "referred_by": referred_by,
+        "referral_count": 0,
+        "referral_earnings": 0.0,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.users.insert_one(user_doc)
+    
+    # Update referrer's count if applicable
+    if referred_by:
+        await db.users.update_one(
+            {"user_id": referred_by},
+            {"$inc": {"referral_count": 1}}
+        )
+        # Record the referral
+        await db.referrals.insert_one({
+            "referral_id": f"ref_{uuid.uuid4().hex[:12]}",
+            "referrer_id": referred_by,
+            "referred_id": user_id,
+            "status": "pending",  # pending until referred user is approved
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
     
     # Send welcome email
     asyncio.create_task(send_welcome_email(email, user.name))
@@ -529,12 +563,55 @@ async def update_fundraiser(user_id: str, update: FundraiserUpdate, request: Req
     if update_data:
         await db.users.update_one({"user_id": user_id}, {"$set": update_data})
     
-    # Send approval email if status changed
-    if "is_approved" in update_data and update_data["is_approved"] != was_approved:
+    # Handle approval - award referral bonus if this fundraiser was referred
+    if "is_approved" in update_data and update_data["is_approved"] and not was_approved:
+        # Send approval email
         asyncio.create_task(send_approval_email(
             fundraiser["email"],
             fundraiser["name"],
-            update_data["is_approved"]
+            True
+        ))
+        
+        # Check if this user was referred and award bonus
+        referred_by = fundraiser.get("referred_by")
+        if referred_by:
+            # Update referral status to active
+            await db.referrals.update_one(
+                {"referred_id": user_id, "referrer_id": referred_by},
+                {"$set": {"status": "active", "activated_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            
+            # Award referral bonus to the referrer (e.g., $10)
+            REFERRAL_BONUS = 10.0
+            referrer = await db.users.find_one({"user_id": referred_by}, {"_id": 0})
+            if referrer:
+                # Create earning record for referrer
+                earning_id = f"earn_{uuid.uuid4().hex[:12]}"
+                await db.earnings.insert_one({
+                    "earning_id": earning_id,
+                    "fundraiser_id": referred_by,
+                    "amount": REFERRAL_BONUS,
+                    "description": f"Referral bonus for {fundraiser['name']}",
+                    "source": "referral",
+                    "referred_user_id": user_id,
+                    "created_at": datetime.now(timezone.utc).isoformat()
+                })
+                
+                # Update referrer's earnings
+                new_total = referrer.get("total_earnings", 0) + REFERRAL_BONUS
+                new_referral_earnings = referrer.get("referral_earnings", 0) + REFERRAL_BONUS
+                await db.users.update_one(
+                    {"user_id": referred_by},
+                    {"$set": {"total_earnings": new_total, "referral_earnings": new_referral_earnings}}
+                )
+                logger.info(f"Awarded ${REFERRAL_BONUS} referral bonus to {referrer['name']}")
+    
+    # Send status update email if revoked
+    elif "is_approved" in update_data and not update_data["is_approved"] and was_approved:
+        asyncio.create_task(send_approval_email(
+            fundraiser["email"],
+            fundraiser["name"],
+            False
         ))
     
     updated = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
@@ -599,6 +676,71 @@ async def get_all_earnings(request: Request):
             e["created_at"] = datetime.fromisoformat(e["created_at"])
     return earnings
 
+# ==================== REFERRAL ENDPOINTS ====================
+
+@api_router.get("/referrals/{user_id}")
+async def get_user_referrals(user_id: str, request: Request):
+    """Get referrals made by a specific fundraiser"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin" and current_user["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    referrals = await db.referrals.find({"referrer_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Enrich with referred user details
+    for ref in referrals:
+        referred_user = await db.users.find_one({"user_id": ref["referred_id"]}, {"_id": 0, "password_hash": 0})
+        if referred_user:
+            ref["referred_user"] = {
+                "name": referred_user.get("name"),
+                "organization_name": referred_user.get("organization_name"),
+                "is_approved": referred_user.get("is_approved", False)
+            }
+        if isinstance(ref.get("created_at"), str):
+            ref["created_at"] = datetime.fromisoformat(ref["created_at"])
+    
+    return referrals
+
+@api_router.get("/referrals")
+async def get_all_referrals(request: Request):
+    """Get all referrals (admin only)"""
+    await get_admin_user(request)
+    referrals = await db.referrals.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    
+    for ref in referrals:
+        # Get referrer and referred user details
+        referrer = await db.users.find_one({"user_id": ref["referrer_id"]}, {"_id": 0, "name": 1, "organization_name": 1})
+        referred = await db.users.find_one({"user_id": ref["referred_id"]}, {"_id": 0, "name": 1, "organization_name": 1, "is_approved": 1})
+        ref["referrer"] = referrer
+        ref["referred_user"] = referred
+        if isinstance(ref.get("created_at"), str):
+            ref["created_at"] = datetime.fromisoformat(ref["created_at"])
+    
+    return referrals
+
+@api_router.get("/referral-stats/{user_id}")
+async def get_referral_stats(user_id: str, request: Request):
+    """Get referral statistics for a fundraiser"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin" and current_user["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    total_referrals = await db.referrals.count_documents({"referrer_id": user_id})
+    active_referrals = await db.referrals.count_documents({"referrer_id": user_id, "status": "active"})
+    pending_referrals = await db.referrals.count_documents({"referrer_id": user_id, "status": "pending"})
+    
+    return {
+        "referral_code": user.get("referral_code", ""),
+        "total_referrals": total_referrals,
+        "active_referrals": active_referrals,
+        "pending_referrals": pending_referrals,
+        "referral_earnings": user.get("referral_earnings", 0)
+    }
+
 # ==================== STATS ENDPOINTS ====================
 
 @api_router.get("/stats/admin")
@@ -617,11 +759,17 @@ async def get_admin_stats(request: Request):
     result = await db.users.aggregate(pipeline).to_list(1)
     total_earnings = result[0]["total"] if result else 0
     
+    # Referral stats
+    total_referrals = await db.referrals.count_documents({})
+    active_referrals = await db.referrals.count_documents({"status": "active"})
+    
     return {
         "total_fundraisers": total_fundraisers,
         "pending_approvals": pending_approvals,
         "approved_fundraisers": approved_fundraisers,
-        "total_earnings": total_earnings
+        "total_earnings": total_earnings,
+        "total_referrals": total_referrals,
+        "active_referrals": active_referrals
     }
 
 @api_router.get("/stats/fundraiser/{user_id}")
